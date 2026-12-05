@@ -1,0 +1,349 @@
+@font-face {
+  font-family: "FlapDigits";
+  src: url("flap.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #0a0c0f;
+  color: #f0f0eb;
+  font-family: -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+body {
+  overflow: hidden;
+}
+
+#stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Keep clear of notches and the home indicator. */
+  padding: constant(safe-area-inset-top) constant(safe-area-inset-right)
+           constant(safe-area-inset-bottom) constant(safe-area-inset-left);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: #0a0c0f;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#screen {
+  display: block;
+  width: 100%;
+  height: 100%;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#font-probe {
+  position: absolute;
+  left: -1000px;
+  top: 0;
+  font-family: "FlapDigits";
+  font-weight: 700;
+  visibility: hidden;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------ settings */
+
+#settings {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: scroll;
+  -webkit-overflow-scrolling: touch;
+  background: #101318;
+  color: #f0f0eb;
+}
+
+#settings .page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 20px 40px;
+  padding-left: calc(20px + env(safe-area-inset-left));
+  padding-right: calc(20px + env(safe-area-inset-right));
+  padding-top: calc(16px + env(safe-area-inset-top));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+
+.titlebar {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  margin: 4px 0;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 600;
+  color: #78b4ff;
+  margin: 22px 0 6px;
+}
+
+p {
+  font-size: 15px;
+  line-height: 1.4;
+  margin: 6px 0;
+}
+
+.muted {
+  color: #afb6be;
+}
+
+.big {
+  font-size: 18px;
+}
+
+.label {
+  margin-top: 14px;
+  font-size: 16px;
+}
+
+.status {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.status div {
+  margin: 2px 0;
+}
+
+.row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-flex-wrap: wrap;
+  flex-wrap: wrap;
+  margin: 6px 0;
+}
+
+.row > * {
+  margin: 4px 12px 4px 0;
+}
+
+input[type="search"] {
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 160px;
+  font-size: 17px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid #3a414b;
+  background: #1a1e24;
+  color: #f0f0eb;
+  -webkit-appearance: none;
+}
+
+button {
+  font-size: 17px;
+  padding: 11px 18px;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid #3a414b;
+  background: #232830;
+  color: #f0f0eb;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+button:active {
+  background: #2f3640;
+}
+
+button.wide {
+  display: block;
+  width: 100%;
+  margin: 12px 0 4px;
+  text-align: left;
+}
+
+button.done {
+  background: #1f3a5c;
+  border-color: #2e5584;
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  font-size: 17px;
+  padding: 9px 30px 9px 12px;
+  background-image: linear-gradient(45deg, transparent 50%, #afb6be 50%),
+                    linear-gradient(135deg, #afb6be 50%, transparent 50%);
+  background-position: calc(100% - 16px) 50%, calc(100% - 11px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  margin-left: 6px;
+  border-radius: 10px;
+  border: 1px solid #3a414b;
+  background-color: #1a1e24;
+  color: #f0f0eb;
+}
+
+label.inline {
+  font-size: 16px;
+}
+
+label.check {
+  display: block;
+  font-size: 17px;
+  padding: 10px 0;
+}
+
+label.check input,
+.choices input {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+}
+
+.choices label {
+  display: inline-block;
+  font-size: 17px;
+  padding: 10px 26px 10px 0;
+}
+
+#results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 6px 0;
+}
+
+.steps {
+  font-size: 15px;
+  line-height: 1.5;
+  padding-left: 22px;
+  color: #dfe2e6;
+}
+
+.steps li {
+  margin: 6px 0;
+}
+
+.credit a {
+  color: #78b4ff;
+}
+
+/* Big, easy-to-grab slider with - and + buttons. */
+.slider {
+  margin: 12px 0 6px;
+}
+
+.slider .name {
+  font-size: 17px;
+  margin-bottom: 4px;
+}
+
+.slider .track {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+
+.slider button {
+  width: 64px;
+  min-width: 64px;
+  height: 54px;
+  padding: 0;
+  font-size: 28px;
+  line-height: 1;
+  text-align: center;
+}
+
+.slider input[type="range"] {
+  -webkit-flex: 1;
+  flex: 1;
+  margin: 0 14px;
+  height: 54px;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.slider input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #3a414b;
+}
+
+.slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 36px;
+  height: 36px;
+  margin-top: -14px;
+  border-radius: 50%;
+  background: #78b4ff;
+  border: none;
+}
+
+.slider input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: #3a414b;
+}
+
+.slider input[type="range"]::-moz-range-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #78b4ff;
+  border: none;
+}
+
+/* Settings at night: dim red, so opening it in the dark isn't blinding. */
+body.night #settings {
+  background: #000;
+  color: #7a1c14;
+}
+
+body.night #settings h2,
+body.night #settings .muted,
+body.night #settings .steps,
+body.night #settings .credit a {
+  color: #5e140e;
+}
+
+body.night #settings button,
+body.night #settings select,
+body.night #settings input[type="search"] {
+  background-color: #0d0302;
+  border-color: #2a0806;
+  color: #7a1c14;
+}
+
+body.night .slider input[type="range"]::-webkit-slider-thumb {
+  background: #7a1c14;
+}
+
+body.night .slider input[type="range"]::-webkit-slider-runnable-track {
+  background: #2a0806;
+}

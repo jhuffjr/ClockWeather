@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clock">
+<meta name="theme-color" content="#0a0c0f">
+<meta name="format-detection" content="telephone=no">
+<title>Clock Weather</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="stage">
+  <canvas id="screen" aria-label="Split-flap clock and weather"></canvas>
+</div>
+
+<!-- Loads the digit font so the canvas can use it. -->
+<span id="font-probe" aria-hidden="true">0123456789</span>
+
+<div id="settings" class="hidden" role="dialog" aria-label="Clock settings">
+  <div class="page">
+    <div class="titlebar">
+      <h1>Clock settings</h1>
+      <button type="button" class="done" id="done-top">Done</button>
+    </div>
+
+    <section>
+      <h2>Status</h2>
+      <div id="status" class="status"></div>
+      <p class="muted">The dot in the upper left of the weather row is green when the last weather update worked and red when it didn't.</p>
+      <p class="muted">Long-press the clock to open this screen. Long-press the weather icon for the full forecast. On the forecast, tap anywhere to go back.</p>
+    </section>
+
+    <section>
+      <h2>Location</h2>
+      <p id="location-label" class="big"></p>
+      <form id="search-form" class="row" autocomplete="off">
+        <input id="search-box" type="search" placeholder="ZIP code or city" aria-label="ZIP code or city">
+        <button type="submit" id="search-button">Search</button>
+      </form>
+      <p id="search-status" class="muted"></p>
+      <div id="results"></div>
+    </section>
+
+    <section>
+      <h2>Night mode</h2>
+      <p class="muted">A web page can't change the phone's backlight, so at night the clock dims and tints its own picture. Red is darkest and easiest on the eyes. Set the phone's brightness low in Control Center for the darkest result.</p>
+
+      <p class="label">Night color</p>
+      <div class="choices" id="night-color">
+        <label><input type="radio" name="nightColor" value="0"> Normal</label>
+        <label><input type="radio" name="nightColor" value="1"> Red</label>
+        <label><input type="radio" name="nightColor" value="2"> Amber</label>
+      </div>
+
+      <div class="slider" data-key="nightLevel" data-min="5" data-max="100" data-name="Night picture level"></div>
+      <div class="slider" data-key="dayLevel" data-min="20" data-max="100" data-name="Daytime picture level"></div>
+
+      <p class="label">Night hours (set both the same to turn night mode off)</p>
+      <div class="row">
+        <label class="inline">Starts <select id="night-start"></select></label>
+        <label class="inline">Ends <select id="night-end"></select></label>
+      </div>
+
+      <button type="button" id="preview-night" class="wide">Preview night look for 20 seconds</button>
+    </section>
+
+    <section>
+      <h2>Display and weather</h2>
+      <label class="check"><input type="checkbox" id="use24"> 24-hour clock</label>
+      <label class="check"><input type="checkbox" id="celsius"> Celsius</label>
+      <div class="row">
+        <label class="inline">Weather refresh
+          <select id="refresh">
+            <option value="15">Every 15 minutes</option>
+            <option value="30">Every 30 minutes</option>
+            <option value="60">Every hour</option>
+          </select>
+        </label>
+      </div>
+      <button type="button" id="refresh-now" class="wide">Refresh weather now</button>
+    </section>
+
+    <section>
+      <h2>Setting up the iPhone</h2>
+      <ol class="steps">
+        <li>In Safari, tap Share, then <b>Add to Home Screen</b>. Open the clock from that icon so it runs full screen.</li>
+        <li>Settings &rarr; Display &amp; Brightness &rarr; <b>Auto-Lock &rarr; Never</b>, so the screen stays on.</li>
+        <li>Optional: Settings &rarr; Accessibility &rarr; <b>Guided Access</b>. Triple-click the side or Home button in the clock to lock the phone to it.</li>
+        <li>Keep the phone on its charger.</li>
+      </ol>
+      <p id="wake-status" class="muted"></p>
+    </section>
+
+    <p class="muted credit">Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>
+
+    <button type="button" class="done wide" id="done-bottom">Done &mdash; back to clock</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
