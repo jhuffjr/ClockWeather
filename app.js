@@ -30,7 +30,8 @@
     refreshMinutes: 30,
     use24Hour: false,
     celsius: false,
-    previewNightUntil: 0
+    previewNightUntil: 0,
+    clockExpanded: false
   };
 
   var memoryStore = {};
@@ -65,6 +66,7 @@
   }
 
   var settings = loadSettings();
+  var clockExpanded = !!settings.clockExpanded;
 
   function saveSettings() {
     writeStore(KEY_SETTINGS, settings);
@@ -310,7 +312,7 @@
       var size = height * 0.95;
       var glyphWidth = Math.max(1, textWidth(ch, size, 'bold', DIGIT_FONT));
       var glyphHeight = (ASCENT + DESCENT) * size;
-      var fit = Math.min(1, width * 0.88 / glyphWidth, height * 0.90 / glyphHeight);
+      var fit = Math.min(1, width * 0.90 / glyphWidth, height * 0.92 / glyphHeight);
       size *= fit;
 
       ctx.font = font(size, 'bold', DIGIT_FONT);
@@ -378,25 +380,13 @@
       }
     }
 
-    function suffixWidth(cardHeight) {
-      if (!suffix) return 0;
-      return cardHeight * 0.06 + textWidth(suffix, cardHeight * SUFFIX_SIZE, 'bold');
-    }
+    var sRate = suffix ? (0.06 + textWidth(suffix, 100 * SUFFIX_SIZE, 'bold') / 100) : 0;
+    var cardHeight = Math.min(boxHeight / (1 + SHADOW), boxWidth / (MIN_ASPECT * units + sRate));
+    var cardWidth = Math.min(cardHeight * MAX_ASPECT,
+      Math.max(cardHeight * MIN_ASPECT, (boxWidth - cardHeight * sRate) / units));
+    if (cardWidth <= 0 || cardHeight <= 0) return;
 
-    var cardHeight = boxHeight / (1 + SHADOW);
-    var cardWidth = cardHeight * MAX_ASPECT;
-
-    if (cardWidth * units + suffixWidth(cardHeight) > boxWidth) {
-      cardWidth = (boxWidth - suffixWidth(cardHeight)) / units;
-      if (cardWidth < cardHeight * MIN_ASPECT) {
-        cardHeight = cardWidth / MIN_ASPECT;
-        cardWidth = Math.min(cardHeight * MAX_ASPECT,
-          (boxWidth - suffixWidth(cardHeight)) / units);
-      }
-    }
-    if (cardWidth <= 0) return;
-
-    var total = cardWidth * units + suffixWidth(cardHeight);
+    var total = cardWidth * units + cardHeight * sRate;
     var x = boxLeft + (boxWidth - total) / 2;
     var top = boxTop + (boxHeight - cardHeight * (1 + SHADOW)) / 2;
     var cy = top + cardHeight / 2;
@@ -424,6 +414,70 @@
     if (suffix) {
       text(suffix, x + cardHeight * 0.06, top + cardHeight * 0.94,
         cardHeight * SUFFIX_SIZE, col(180, 185, 190), 'left', 'bold');
+    }
+  }
+
+  /**
+   * Draws the time squares filling the entire window without AM/PM.
+   * In landscape: all 4 cards + colon fill the window horizontally & vertically.
+   * In portrait: 2 rows (hours on top, minutes on bottom) fill the window.
+   */
+  function drawExpandedClock(clockTextStr, boxLeft, boxTop, boxWidth, boxHeight, portrait) {
+    if (portrait) {
+      // 2 rows: Hours on top, Minutes on bottom.
+      var hours = clockTextStr.substring(0, 2);
+      var minutes = clockTextStr.substring(3, 5);
+      var gap = 0.04;
+      var rowUnits = 2 + gap;
+      var rowGap = Math.max(8, boxHeight * 0.03);
+      var rowBoxH = (boxHeight - rowGap) / 2;
+
+      var cardH = Math.min(rowBoxH / (1 + SHADOW), (boxWidth / rowUnits) / 0.40);
+      var cardW = Math.min(cardH * 0.85, boxWidth / rowUnits);
+      cardH = Math.min(rowBoxH / (1 + SHADOW), cardW / 0.40);
+
+      var totalRowW = cardW * rowUnits;
+      var totalH = cardH * (1 + SHADOW) * 2 + rowGap;
+      var x = boxLeft + (boxWidth - totalRowW) / 2;
+      var top1 = boxTop + (boxHeight - totalH) / 2;
+      var top2 = top1 + cardH * (1 + SHADOW) + rowGap;
+
+      drawCard(hours.charAt(0), x, top1, cardW, cardH);
+      drawCard(hours.charAt(1), x + cardW * (1 + gap), top1, cardW, cardH);
+      drawCard(minutes.charAt(0), x, top2, cardW, cardH);
+      drawCard(minutes.charAt(1), x + cardW * (1 + gap), top2, cardW, cardH);
+    } else {
+      // Landscape: 4 cards + colon in 1 row filling the window.
+      var gapL = 0.035;
+      var sepL = 0.20;
+      var unitsL = 4 + 3 * gapL + sepL;
+      var minAspect = 0.36;
+      var maxAspect = 0.85;
+
+      var cardHL = Math.min(boxHeight / (1 + SHADOW), (boxWidth / unitsL) / minAspect);
+      var cardWL = Math.min(cardHL * maxAspect, boxWidth / unitsL);
+      cardHL = Math.min(boxHeight / (1 + SHADOW), cardWL / minAspect);
+
+      var totalWL = cardWL * unitsL;
+      var xL = boxLeft + (boxWidth - totalWL) / 2;
+      var topL = boxTop + (boxHeight - cardHL * (1 + SHADOW)) / 2;
+      var cyL = topL + cardHL / 2;
+      var prev = false;
+
+      for (var i = 0; i < clockTextStr.length; i++) {
+        var c = clockTextStr.charAt(i);
+        var sep = cardWL * sepL;
+        if (c === ':') {
+          drawColon(xL + sep / 2, cyL, cardHL);
+          xL += sep;
+          prev = false;
+        } else {
+          if (prev) xL += cardWL * gapL;
+          drawCard(c, xL, topL, cardWL, cardHL);
+          xL += cardWL;
+          prev = true;
+        }
+      }
     }
   }
 
@@ -731,6 +785,7 @@
 
   var screen = 'clock';           // 'clock' or 'forecast'
   var iconBox = null;             // Touch area of the weather icon.
+  var clockBox = null;            // Touch area of the clock.
 
   // Weather row, designed at this nominal size and scaled to fit.
   var CARD_W = 135, CARD_H = 220, CARD_GAP = 10, HIGH_LOW_SIZE = 50, DEGREE_SIZE = 95,
@@ -827,10 +882,17 @@
     var g = weatherGroupWidth(w);
     var portrait = H > W * 1.1;
 
-    var padX = Math.max(8, W * 0.015);
-    var padY = Math.max(6, H * 0.015);
+    var padX = clockExpanded ? Math.max(4, W * 0.01) : Math.max(8, W * 0.015);
+    var padY = clockExpanded ? Math.max(4, H * 0.01) : Math.max(6, H * 0.015);
     var innerW = W - padX * 2;
     var innerH = H - padY * 2;
+
+    if (clockExpanded) {
+      drawExpandedClock(clock.text, padX, padY, innerW, innerH, portrait);
+      clockBox = { x: 0, y: 0, w: W, h: H };
+      iconBox = null;
+      return;
+    }
 
     if (!portrait) {
       // Landscape: clock on top, weather row below (same as the tablet).
@@ -838,6 +900,7 @@
       var clockH = (innerH - dividerSpace) * 0.63;
       var rowH = innerH - dividerSpace - clockH;
 
+      clockBox = { x: 0, y: 0, w: W, h: padY + clockH + 6 };
       drawFlapRow(clock.text, clock.suffix, padX, padY, innerW, clockH);
 
       ctx.fillStyle = col(45, 50, 58);
@@ -854,6 +917,7 @@
     } else {
       // Portrait: clock, then the weather group, then the date.
       var clockHP = innerH * 0.40;
+      clockBox = { x: 0, y: 0, w: W, h: padY + clockHP + 6 };
       drawFlapRow(clock.text, clock.suffix, padX, padY, innerW, clockHP);
 
       ctx.fillStyle = col(45, 50, 58);
@@ -1131,6 +1195,7 @@
   function showClock() {
     clearTimeout(forecastTimer);
     screen = 'clock';
+    lastTap = { time: 0, x: 0, y: 0 };
     draw();
   }
 
@@ -1138,6 +1203,19 @@
 
   var LONG_PRESS = 600;
   var press = null;
+  var lastTap = { time: 0, x: 0, y: 0 };
+  var DOUBLE_TAP_TIME = 450;
+  var DOUBLE_TAP_DIST = 50;
+  var lastDoubleTapTime = 0;
+
+  function toggleClockExpanded() {
+    lastDoubleTapTime = Date.now();
+    lastTap = { time: 0, x: 0, y: 0 };
+    clockExpanded = !clockExpanded;
+    settings.clockExpanded = clockExpanded;
+    saveSettings();
+    draw();
+  }
 
   function pointFrom(e) {
     var t = e.changedTouches ? e.changedTouches[0] : e;
@@ -1171,6 +1249,7 @@
     if (Math.abs(p.x - press.x) > 12 || Math.abs(p.y - press.y) > 12) {
       clearTimeout(press.timer);
       press = null;
+      lastTap = { time: 0, x: 0, y: 0 };
     }
   }
 
@@ -1179,9 +1258,37 @@
     if (!press) return;
     clearTimeout(press.timer);
     var wasLong = press.fired;
+    var p = pointFrom(e);
     press = null;
+
+    if (wasLong) {
+      lastTap = { time: 0, x: 0, y: 0 };
+      return;
+    }
+
     // A tap on the forecast returns to the clock.
-    if (!wasLong && screen === 'forecast') showClock();
+    if (screen === 'forecast') {
+      showClock();
+      return;
+    }
+
+    if (screen === 'clock') {
+      var now = Date.now();
+      var dt = now - lastTap.time;
+      var dx = p.x - lastTap.x;
+      var dy = p.y - lastTap.y;
+      if (dt > 40 && dt < DOUBLE_TAP_TIME && (dx * dx + dy * dy) < DOUBLE_TAP_DIST * DOUBLE_TAP_DIST) {
+        if (clockExpanded || inBox(p, clockBox)) {
+          toggleClockExpanded();
+        } else {
+          lastTap = { time: 0, x: 0, y: 0 };
+        }
+      } else if (clockExpanded || inBox(p, clockBox)) {
+        lastTap = { time: now, x: p.x, y: p.y };
+      } else {
+        lastTap = { time: 0, x: 0, y: 0 };
+      }
+    }
   }
 
   canvas.addEventListener('touchstart', pressStart, { passive: false });
@@ -1190,6 +1297,7 @@
   canvas.addEventListener('touchcancel', function () {
     if (press) clearTimeout(press.timer);
     press = null;
+    lastTap = { time: 0, x: 0, y: 0 };
   });
   canvas.addEventListener('mousedown', function (e) {
     if (!('ontouchstart' in window)) pressStart(e);
@@ -1199,6 +1307,13 @@
   });
   canvas.addEventListener('mouseup', function (e) {
     if (!('ontouchstart' in window)) pressEnd(e);
+  });
+  canvas.addEventListener('dblclick', function (e) {
+    if (Date.now() - lastDoubleTapTime < 500) return;
+    var p = pointFrom(e);
+    if (screen === 'clock' && (clockExpanded || inBox(p, clockBox))) {
+      toggleClockExpanded();
+    }
   });
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -1213,6 +1328,7 @@
   var $ = function (id) { return document.getElementById(id); };
 
   function openSettings() {
+    lastTap = { time: 0, x: 0, y: 0 };
     settingsOpen = true;
     $('stage').className = 'hidden';
     $('settings').className = '';
@@ -1222,6 +1338,7 @@
   }
 
   function closeSettings() {
+    lastTap = { time: 0, x: 0, y: 0 };
     settingsOpen = false;
     saveSettings();
     $('settings').className = 'hidden';
@@ -1289,6 +1406,7 @@
     fillHourSelect($('night-end'), settings.nightEnd);
     $('use24').checked = !!settings.use24Hour;
     $('celsius').checked = !!settings.celsius;
+    $('clock-expanded').checked = !!clockExpanded;
     $('refresh').value = String(settings.refreshMinutes);
     for (var j = 0; j < sliders.length; j++) sliders[j].sync();
   }
@@ -1408,6 +1526,11 @@
     saveSettings();
     fetchWeather();
     updateStatus();
+  });
+  $('clock-expanded').addEventListener('change', function () {
+    clockExpanded = this.checked;
+    settings.clockExpanded = clockExpanded;
+    saveSettings();
   });
   $('refresh').addEventListener('change', function () {
     settings.refreshMinutes = Number(this.value);

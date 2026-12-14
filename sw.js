@@ -1,6 +1,6 @@
 // Keeps the clock working when Wi-Fi drops. Always tries the network first,
 // so updates show up right away; weather requests are never cached here.
-var CACHE = 'clockweather-v1';
+var CACHE = 'clockweather-v2';
 var FILES = ['./', 'index.html', 'style.css', 'app.js', 'flap.ttf', 'icon-180.png', 'manifest.json'];
 
 self.addEventListener('install', function (event) {
